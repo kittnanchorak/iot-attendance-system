@@ -9,7 +9,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 // ✅ จำกัด CORS เฉพาะ domain ของระบบ
-$allowedOrigin = getenv('APP_ORIGIN') ?: 'https://linguini-subscript-unsubtle.ngrok-free.dev';
+$allowedOrigin = getenv('APP_ORIGIN') ?: 'https://iot-attendance-system-qjtj.onrender.com';
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if (empty($origin) || $origin === $allowedOrigin) {
     header('Access-Control-Allow-Origin: ' . ($origin ?: $allowedOrigin));
@@ -74,11 +74,20 @@ if (!$student) {
 $today = date('Y-m-d');
 $now   = date('H:i:s');
 
-$stmt = $db->prepare(
-    'INSERT INTO attendance (student_id, attendance_date, check_in_time, status)
-     VALUES (?, ?, ?, "present")
-     ON DUPLICATE KEY UPDATE check_in_time = VALUES(check_in_time), status = "present"'
-);
+if (defined('DB_DRIVER') && DB_DRIVER === 'pgsql') {
+    $stmt = $db->prepare(
+        "INSERT INTO attendance (student_id, attendance_date, check_in_time, status)
+         VALUES (?, ?, ?, 'present')
+         ON CONFLICT (student_id, attendance_date)
+         DO UPDATE SET check_in_time = EXCLUDED.check_in_time, status = 'present', updated_at = NOW()"
+    );
+} else {
+    $stmt = $db->prepare(
+        "INSERT INTO attendance (student_id, attendance_date, check_in_time, status)
+         VALUES (?, ?, ?, 'present')
+         ON DUPLICATE KEY UPDATE check_in_time = VALUES(check_in_time), status = 'present'"
+    );
+}
 $stmt->execute([$student['id'], $today, $now]);
 
 $fullName = $student['title'] . $student['first_name'] . ' ' . $student['last_name'];
