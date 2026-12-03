@@ -9,7 +9,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 // ✅ จำกัด CORS เฉพาะ domain ของระบบ
-$allowedOrigin = getenv('APP_ORIGIN') ?: 'https://iot-attendance-system-qjtj.onrender.com';
+$allowedOrigin = getenv('APP_ORIGIN') ?: 'https://iot-attendance-system-qj1j.onrender.com';
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if (empty($origin) || $origin === $allowedOrigin) {
     header('Access-Control-Allow-Origin: ' . ($origin ?: $allowedOrigin));
