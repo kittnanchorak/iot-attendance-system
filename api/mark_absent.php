@@ -35,10 +35,18 @@ $absentTime = getSetting('absent_time', '08:30') . ':00'; // Default 08:30
 // Only run if it's past absent time
 if ($time >= $absentTime) {
     // 1. Ensure everyone has a record
-    $db->exec(
-        "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-         SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
-    );
+    if (defined('DB_DRIVER') && DB_DRIVER === 'pgsql') {
+        $db->exec(
+            "INSERT INTO attendance (student_id, attendance_date, status)
+             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1
+             ON CONFLICT (student_id, attendance_date) DO NOTHING"
+        );
+    } else {
+        $db->exec(
+            "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
+             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
+        );
+    }
 
     // 2. Update pending to absent
     $stmt = $db->prepare(
