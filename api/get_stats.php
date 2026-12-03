@@ -13,17 +13,25 @@ if (!isLoggedIn()) {
 }
 session_write_close();
 
-$db    = Database::connect();
+$db = Database::connect();
 $today = date('Y-m-d');
 
 // Ensure records exist only if not present yet today
 $checkStmt = $db->prepare("SELECT COUNT(*) FROM attendance WHERE attendance_date = ?");
 $checkStmt->execute([$today]);
-if ((int)$checkStmt->fetchColumn() === 0) {
-    $db->exec(
-        "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-         SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
-    );
+if ((int) $checkStmt->fetchColumn() === 0) {
+    if (defined('DB_DRIVER') && DB_DRIVER === 'pgsql') {
+        $db->exec(
+            "INSERT INTO attendance (student_id, attendance_date, status)
+             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1
+             ON CONFLICT (student_id, attendance_date) DO NOTHING"
+        );
+    } else {
+        $db->exec(
+            "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
+             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
+        );
+    }
 }
 
 // Stats
@@ -40,11 +48,11 @@ $stmt = $db->prepare(
 $stmt->execute([$today]);
 $stats = $stmt->fetch();
 
-$total   = (int)$stats['total'];
-$present = (int)$stats['present_count'];
-$absent  = (int)$stats['absent_count'];
-$pending = (int)$stats['pending_count'];
-$pct     = $total > 0 ? round(($present / $total) * 100, 1) : 0;
+$total = (int) $stats['total'];
+$present = (int) $stats['present_count'];
+$absent = (int) $stats['absent_count'];
+$pending = (int) $stats['pending_count'];
+$pct = $total > 0 ? round(($present / $total) * 100, 1) : 0;
 
 // Recent check-ins
 $stmt = $db->prepare(
@@ -59,17 +67,18 @@ $stmt->execute([$today]);
 $recent = $stmt->fetchAll();
 
 // Weekly trend (last 7 days)
+$sixDaysAgo = date('Y-m-d', strtotime('-6 days'));
 $stmt = $db->prepare(
     "SELECT a.attendance_date,
             SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) AS present_count,
             COUNT(*) AS total
      FROM attendance a
      JOIN students s ON s.id = a.student_id AND s.is_active = 1
-     WHERE a.attendance_date >= DATE_SUB(?, INTERVAL 6 DAY)
+     WHERE a.attendance_date >= ?
      GROUP BY a.attendance_date
      ORDER BY a.attendance_date ASC"
 );
-$stmt->execute([$today]);
+$stmt->execute([$sixDaysAgo]);
 $weekly = $stmt->fetchAll();
 
 // Room stats
@@ -87,8 +96,8 @@ $rooms = $stmt->fetchAll();
 
 echo json_encode([
     'success' => true,
-    'stats'   => compact('total', 'present', 'absent', 'pending', 'pct'),
-    'recent'  => $recent,
-    'weekly'  => $weekly,
-    'rooms'   => $rooms
+    'stats' => compact('total', 'present', 'absent', 'pending', 'pct'),
+    'recent' => $recent,
+    'weekly' => $weekly,
+    'rooms' => $rooms
 ]);
