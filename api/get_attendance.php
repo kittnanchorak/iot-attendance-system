@@ -25,10 +25,18 @@ $lastId = intval($_GET['last_id'] ?? 0);
 $checkStmt = $db->prepare("SELECT COUNT(*) FROM attendance WHERE attendance_date = ?");
 $checkStmt->execute([$today]);
 if ((int)$checkStmt->fetchColumn() === 0) {
-    $db->exec(
-        "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-         SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
-    );
+    if (defined('DB_DRIVER') && DB_DRIVER === 'pgsql') {
+        $db->exec(
+            "INSERT INTO attendance (student_id, attendance_date, status)
+             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1
+             ON CONFLICT (student_id, attendance_date) DO NOTHING"
+        );
+    } else {
+        $db->exec(
+            "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
+             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
+        );
+    }
 }
 
 // Build query
