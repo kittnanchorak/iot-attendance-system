@@ -1,18 +1,16 @@
 <?php
 /**
- * Cron Job: รีเซ็ตข้อมูลรายวัน (รันเวลา 16:00)
- * สร้าง record ของวันพรุ่งนี้เตรียมไว้
+ * Cron Job: รีเซ็ตข้อมูลรายวัน (แนะนำรันหลัง 15:00 น.)
+ * สรุปยอดวันนี้ (pending -> absent) และสร้าง record ของวันพรุ่งนี้เตรียมไว้
+ * รองรับทั้ง PostgreSQL และ MySQL
  */
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/attendance_lifecycle.php';
+
 $db = Database::connect();
 $tomorrow = date('Y-m-d', strtotime('+1 day'));
 
-// สร้าง record สำหรับวันพรุ่งนี้ให้เป็น pending ล่วงหน้า
-$stmt = $db->prepare(
-    "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-     SELECT id, ?, 'pending' FROM students WHERE is_active = 1"
-);
-$stmt->execute([$tomorrow]);
-$affected = $stmt->rowCount();
+$lifecycle = syncAttendanceLifecycle($db, true);
+$prepared = ensureDateAttendanceRows($db, $tomorrow);
 
-echo "[" . date('Y-m-d H:i:s') . "] Prepared $affected records for tomorrow ($tomorrow).\n";
+echo "[" . date('Y-m-d H:i:s') . "] Finalized absent={$lifecycle['marked_absent']}, prepared {$prepared} new records for tomorrow ({$tomorrow}).\n";
