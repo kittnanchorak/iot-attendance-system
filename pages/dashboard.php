@@ -16,6 +16,7 @@ require_once __DIR__ . '/../includes/sidebar.php';
     <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
             <h1 class="page-title">แดชบอร์ด</h1>
+            <p class="page-subtitle" id="dashboardScheduleTxt" style="margin-bottom: 0;">กำลังโหลดกติกาเวลาเช็คชื่อ...</p>
         </div>
         <div class="live-clock">
             <i data-lucide="clock" class="icon"></i>
@@ -35,6 +36,11 @@ require_once __DIR__ . '/../includes/sidebar.php';
             <div class="card-icon green"><i data-lucide="user-check" class="icon"></i></div>
             <div class="card-label">เข้าเรียน</div>
             <div class="card-value" id="statPresent" style="color: var(--success);">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="card-icon orange"><i data-lucide="clock-alert" class="icon"></i></div>
+            <div class="card-label">มาสาย</div>
+            <div class="card-value" id="statLate" style="color: #fb923c;">-</div>
         </div>
         <div class="stat-card">
             <div class="card-icon red"><i data-lucide="user-x" class="icon"></i></div>
