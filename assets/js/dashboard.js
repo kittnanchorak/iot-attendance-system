@@ -26,10 +26,10 @@ document.addEventListener('DOMContentLoaded', () => {
         doughnutChart = new Chart(ctxD, {
             type: 'doughnut',
             data: {
-                labels: ['เข้าเรียน', 'ขาดเรียน', 'ยังไม่เข้าเรียน'],
+                labels: ['เข้าเรียน', 'มาสาย', 'ขาดเรียน', 'ยังไม่เข้าเรียน'],
                 datasets: [{
-                    data: [0, 0, 0],
-                    backgroundColor: ['#34d399', '#f87171', '#fbbf24'],
+                    data: [0, 0, 0, 0],
+                    backgroundColor: ['#34d399', '#fb923c', '#f87171', '#fbbf24'],
                     borderWidth: 0,
                     cutout: '80%'
                 }]
@@ -87,19 +87,28 @@ document.addEventListener('DOMContentLoaded', () => {
             // Update Stats Cards
             document.getElementById('statTotal').textContent = data.stats.total;
             document.getElementById('statPresent').textContent = data.stats.present;
+            const statLateEl = document.getElementById('statLate');
+            if (statLateEl) statLateEl.textContent = data.stats.late ?? 0;
             document.getElementById('statAbsent').textContent = data.stats.absent;
             document.getElementById('statPending').textContent = data.stats.pending;
             document.getElementById('statPct').textContent = data.stats.pct + '%';
 
+            const scheduleEl = document.getElementById('dashboardScheduleTxt');
+            if (scheduleEl && data.schedule) {
+                const s = data.schedule;
+                scheduleEl.textContent = `สายหลัง ${s.late_time} น. • ตัดขาด ${s.absent_time} น. • รีเซ็ต ${s.reset_time} น.`;
+            }
+
             // Check if someone new checked in
-            if (previousPresent !== -1 && data.stats.present > previousPresent) {
+            if (previousPresent !== -1 && (data.stats.attended ?? data.stats.present) > previousPresent) {
                 // If we want a global sound effect, add it here
             }
-            previousPresent = data.stats.present;
+            previousPresent = data.stats.attended ?? data.stats.present;
 
             // Update Doughnut Chart
             doughnutChart.data.datasets[0].data = [
                 data.stats.present,
+                data.stats.late ?? 0,
                 data.stats.absent,
                 data.stats.pending
             ];
@@ -127,11 +136,14 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 let html = '';
                 data.recent.forEach(r => {
+                    const isLate = r.status === 'late';
+                    const dotStyle = isLate ? 'style="background: #fb923c;"' : '';
+                    const lateTag = isLate ? ' <span style="font-size: 0.72rem; color: #fdba74;">(มาสาย)</span>' : '';
                     html += `
                         <div class="activity-item slide-up">
-                            <div class="activity-dot"></div>
+                            <div class="activity-dot" ${dotStyle}></div>
                             <div>
-                                <div class="activity-name">${r.title}${r.first_name} ${r.last_name}</div>
+                                <div class="activity-name">${r.title}${r.first_name} ${r.last_name}${lateTag}</div>
                                 <div style="font-size: 0.75rem; color: var(--text-muted);">${getRoomBadge(r.room)}</div>
                             </div>
                             <div class="activity-time">${formatTime(r.check_in_time)}</div>
