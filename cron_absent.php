@@ -1,25 +1,13 @@
 <?php
 /**
- * Cron Job: ตัดขาดเรียนอัตโนมัติ (รันเวลา 08:30)
+ * Cron Job: ตัดขาดเรียนอัตโนมัติ (แนะนำรันหลัง 15:00 น.)
  * Command: php /path/to/cron_absent.php
+ * รองรับทั้ง PostgreSQL และ MySQL
  */
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/attendance_lifecycle.php';
+
 $db = Database::connect();
-$today = date('Y-m-d');
+$result = syncAttendanceLifecycle($db, true);
 
-// 1. Ensure everyone has a record
-$db->exec(
-    "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-     SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
-);
-
-// 2. Update pending to absent
-$stmt = $db->prepare(
-    "UPDATE attendance 
-     SET status = 'absent' 
-     WHERE attendance_date = ? AND status = 'pending'"
-);
-$stmt->execute([$today]);
-$affected = $stmt->rowCount();
-
-echo "[" . date('Y-m-d H:i:s') . "] Marked $affected students as absent.\n";
+echo "[" . date('Y-m-d H:i:s') . "] Marked {$result['marked_absent']} students as absent (cutoff {$result['absent_time']}).\n";
