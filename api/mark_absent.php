@@ -11,6 +11,7 @@ $secret = $_GET['secret'] ?? '';
 $adminCall = false;
 
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/attendance_lifecycle.php';
 
 if (isLoggedIn() && isAdmin()) {
     $adminCall = true;
@@ -30,34 +31,20 @@ if ($secret !== $cronSecret && !$adminCall) {
 $db = Database::connect();
 $today = date('Y-m-d');
 $time = date('H:i:s');
-$absentTime = getSetting('absent_time', '08:30') . ':00'; // Default 08:30
+$schedule = getAttendanceScheduleSettings($db);
+$absentTime = $schedule['absent_time'] . ':00';
 
-// Only run if it's past absent time
-if ($time >= $absentTime) {
-    // 1. Ensure everyone has a record
-    if (defined('DB_DRIVER') && DB_DRIVER === 'pgsql') {
-        $db->exec(
-            "INSERT INTO attendance (student_id, attendance_date, status)
-             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1
-             ON CONFLICT (student_id, attendance_date) DO NOTHING"
-        );
-    } else {
-        $db->exec(
-            "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
-        );
-    }
+// Only run if it's past absent time (or forced by admin)
+if ($time >= $absentTime || $adminCall) {
+    $result = syncAttendanceLifecycle($db, true);
 
-    // 2. Update pending to absent
-    $stmt = $db->prepare(
-        "UPDATE attendance 
-         SET status = 'absent' 
-         WHERE attendance_date = ? AND status = 'pending'"
-    );
-    $stmt->execute([$today]);
-    $affected = $stmt->rowCount();
-
-    echo json_encode(['success' => true, 'marked_absent' => $affected, 'time' => $time]);
+    echo json_encode([
+        'success'       => true,
+        'marked_absent' => $result['marked_absent'],
+        'prepared_next' => $result['prepared_next'],
+        'time'          => $time,
+        'target_time'   => $absentTime,
+    ]);
 } else {
     echo json_encode(['success' => false, 'message' => 'Not yet time to mark absent', 'current_time' => $time, 'target_time' => $absentTime]);
 }
