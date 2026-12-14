@@ -6,6 +6,7 @@
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/attendance_lifecycle.php';
 
 if (!isLoggedIn()) {
     http_response_code(401);
@@ -15,9 +16,11 @@ if (!isLoggedIn()) {
 session_write_close();
 
 $db       = Database::connect();
+syncAttendanceLifecycle($db);
 $dateFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-7 days'));
 $dateTo   = $_GET['date_to']   ?? date('Y-m-d');
 $room     = $_GET['room']      ?? '';
+$status   = $_GET['status']    ?? '';
 $page     = max(1, intval($_GET['page'] ?? 1));
 $perPage  = 50;
 $offset   = ($page - 1) * $perPage;
@@ -28,6 +31,10 @@ $params = [$dateFrom, $dateTo];
 if ($room) {
     $where[]  = 's.room = ?';
     $params[] = $room;
+}
+if ($status && in_array($status, ['present', 'late', 'absent', 'pending'], true)) {
+    $where[]  = 'a.status = ?';
+    $params[] = $status;
 }
 
 $whereStr = implode(' AND ', $where);
@@ -56,6 +63,7 @@ $stmt = $db->prepare(
     "SELECT a.attendance_date,
             COUNT(*) AS total,
             SUM(CASE WHEN a.status='present' THEN 1 ELSE 0 END) AS present_count,
+            SUM(CASE WHEN a.status='late' THEN 1 ELSE 0 END) AS late_count,
             SUM(CASE WHEN a.status='absent' THEN 1 ELSE 0 END) AS absent_count
      FROM attendance a JOIN students s ON s.id = a.student_id
      WHERE {$whereStr}
