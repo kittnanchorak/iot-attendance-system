@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS `attendance` (
     `student_id` INT NOT NULL,
     `attendance_date` DATE NOT NULL,
     `check_in_time` TIME DEFAULT NULL,
-    `status` ENUM('present', 'absent', 'pending') NOT NULL DEFAULT 'pending',
+    `status` ENUM('present', 'absent', 'late', 'pending') NOT NULL DEFAULT 'pending',
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY `unique_attendance` (`student_id`, `attendance_date`),
@@ -95,8 +95,9 @@ INSERT INTO `users` (`username`, `password`, `full_name`, `role`) VALUES
 
 -- Settings
 INSERT INTO `settings` (`setting_key`, `setting_value`) VALUES
-('absent_time', '08:30'),
-('reset_time', '16:00'),
+('late_time', '09:00'),
+('absent_time', '15:00'),
+('reset_time', '15:00'),
 ('class_name', 'เครือข่ายคอมพิวเตอร์และความปลอดภัย (31908)');
 
 -- API Key (🔑 Random Key — ใช้คู่กับ Arduino และ test_iot.php)
