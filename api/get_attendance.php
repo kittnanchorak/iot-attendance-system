@@ -6,6 +6,7 @@
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/attendance_lifecycle.php';
 
 if (!isLoggedIn()) {
     http_response_code(401);
@@ -15,29 +16,12 @@ if (!isLoggedIn()) {
 session_write_close();
 
 $db = Database::connect();
-$today  = date('Y-m-d');
+$lifecycle = syncAttendanceLifecycle($db);
+$today  = $lifecycle['today'];
 $search = $_GET['search'] ?? '';
 $status = $_GET['status'] ?? '';
 $room   = $_GET['room'] ?? '';
 $lastId = intval($_GET['last_id'] ?? 0);
-
-// Ensure today's records exist for all active students (only if count is 0)
-$checkStmt = $db->prepare("SELECT COUNT(*) FROM attendance WHERE attendance_date = ?");
-$checkStmt->execute([$today]);
-if ((int)$checkStmt->fetchColumn() === 0) {
-    if (defined('DB_DRIVER') && DB_DRIVER === 'pgsql') {
-        $db->exec(
-            "INSERT INTO attendance (student_id, attendance_date, status)
-             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1
-             ON CONFLICT (student_id, attendance_date) DO NOTHING"
-        );
-    } else {
-        $db->exec(
-            "INSERT IGNORE INTO attendance (student_id, attendance_date, status)
-             SELECT id, '{$today}', 'pending' FROM students WHERE is_active = 1"
-        );
-    }
-}
 
 // Build query
 $where  = ['a.attendance_date = ?'];
@@ -50,7 +34,7 @@ if ($search) {
     $params[] = "%{$search}%";
     $params[] = "%{$search}%";
 }
-if ($status && in_array($status, ['present', 'absent', 'pending'])) {
+if ($status && in_array($status, ['present', 'late', 'absent', 'pending'], true)) {
     $where[]  = 'a.status = ?';
     $params[] = $status;
 }
@@ -72,7 +56,15 @@ $stmt->execute($params);
 $rows = $stmt->fetchAll();
 
 echo json_encode([
-    'success' => true,
-    'data'    => $rows,
-    'date'    => $today
+    'success'  => true,
+    'data'     => $rows,
+    'date'     => $today,
+    'schedule' => [
+        'late_time'       => $lifecycle['late_time'],
+        'absent_time'     => $lifecycle['absent_time'],
+        'reset_time'      => $lifecycle['reset_time'],
+        'is_late_period'  => $lifecycle['is_late_period'],
+        'is_after_absent' => $lifecycle['is_after_absent'],
+        'is_after_reset'  => $lifecycle['is_after_reset'],
+    ]
 ]);
