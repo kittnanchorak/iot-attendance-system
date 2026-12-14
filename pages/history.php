@@ -44,6 +44,13 @@ require_once __DIR__ . '/../includes/sidebar.php';
                     <option value="ปวส.1/11">ปวส.1/11</option>
                     <option value="ปวส.1/12">ปวส.1/12</option>
                 </select>
+                <select id="statusFilter" class="filter-select">
+                    <option value="">ทุกสถานะ</option>
+                    <option value="present">เข้าเรียน</option>
+                    <option value="late">มาสาย</option>
+                    <option value="absent">ขาดเรียน</option>
+                    <option value="pending">ยังไม่เข้าเรียน</option>
+                </select>
                 <button id="btnSearch" class="btn-primary-custom">
                     <i data-lucide="search" class="icon"></i> ค้นหา
                 </button>
