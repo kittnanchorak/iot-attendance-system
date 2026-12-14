@@ -151,7 +151,7 @@ a:hover { color: var(--accent-hover); }
 /* --- Cards --- */
 .card-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 18px; margin-bottom: 30px;
 }
 .stat-card {
@@ -172,6 +172,7 @@ a:hover { color: var(--accent-hover); }
 .stat-card .card-icon.purple { background: var(--accent-bg); color: #a5b4fc; }
 .stat-card .card-icon.green { background: var(--success-bg); color: #6ee7b7; }
 .stat-card .card-icon.yellow { background: var(--warning-bg); color: #fde047; }
+.stat-card .card-icon.orange { background: rgba(251, 146, 60, 0.16); color: #fdba74; }
 .stat-card .card-icon.red { background: var(--danger-bg); color: #fca5a5; }
 .stat-card .card-label { font-size: .85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .stat-card .card-value { font-size: 2.2rem; font-weight: 700; margin-top: 4px; line-height: 1.1; color: var(--text-primary); }
@@ -220,6 +221,8 @@ a:hover { color: var(--accent-hover); }
 /* Row status colors */
 .data-table tbody tr.row-present { background: rgba(52,211,153,.1); }
 .data-table tbody tr.row-present:hover { background: rgba(52,211,153,.18); }
+.data-table tbody tr.row-late { background: rgba(251,146,60,.1); }
+.data-table tbody tr.row-late:hover { background: rgba(251,146,60,.18); }
 .data-table tbody tr.row-absent { background: rgba(248,113,113,.1); }
 .data-table tbody tr.row-absent:hover { background: rgba(248,113,113,.18); }
 
@@ -230,6 +233,7 @@ a:hover { color: var(--accent-hover); }
     font-size: .85rem; font-weight: 600;
 }
 .badge-present { background: var(--success-bg); color: #6ee7b7; border: 1px solid rgba(52,211,153,.3); }
+.badge-late { background: rgba(251,146,60,.16); color: #fdba74; border: 1px solid rgba(251,146,60,.35); }
 .badge-pending { background: var(--warning-bg); color: #fde047; border: 1px solid rgba(251,191,36,.3); }
 .badge-absent { background: var(--danger-bg); color: #fca5a5; border: 1px solid rgba(248,113,113,.3); }
 .badge-dot {
@@ -237,6 +241,7 @@ a:hover { color: var(--accent-hover); }
     display: inline-block;
 }
 .badge-present .badge-dot { background: var(--success); }
+.badge-late .badge-dot { background: #fb923c; }
 .badge-pending .badge-dot { background: var(--warning); }
 .badge-absent .badge-dot { background: var(--danger); }
 
