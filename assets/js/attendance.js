@@ -8,9 +8,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusFilter = document.getElementById('statusFilter');
     const roomFilter = document.getElementById('roomFilter');
     const lastUpdateTxt = document.getElementById('lastUpdateTxt');
+    const scheduleBadge = document.getElementById('scheduleStatusTxt');
 
     let currentData = [];
-    let previousPresentIds = new Set();
+    let previousCheckedInIds = new Set();
     let firstLoad = true;
 
     const renderTable = () => {
@@ -24,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentData.forEach(row => {
             let rowClass = '';
             if (row.status === 'present') rowClass = 'row-present';
+            else if (row.status === 'late') rowClass = 'row-late';
             else if (row.status === 'absent') rowClass = 'row-absent';
 
             html += `
@@ -53,31 +55,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!json.success) return;
 
-            // Check for new check-ins to show toast
+            // Check for new check-ins (present or late) to show toast
             if (!firstLoad && search === '' && status === '' && room === '') {
-                const currentPresentIds = new Set();
-                
+                const currentCheckedInIds = new Set();
+
                 json.data.forEach(row => {
-                    if (row.status === 'present') {
-                        currentPresentIds.add(row.sid);
-                        if (!previousPresentIds.has(row.sid)) {
-                            // New check-in!
+                    if (row.status === 'present' || row.status === 'late') {
+                        currentCheckedInIds.add(row.sid);
+                        if (!previousCheckedInIds.has(row.sid)) {
+                            const isLate = row.status === 'late';
                             showToast(
-                                'success',
-                                'เช็คชื่อสำเร็จ',
-                                `${row.title}${row.first_name} ${row.last_name} เข้าเรียนแล้ว เวลา ${formatTime(row.check_in_time)}`
+                                isLate ? 'warning' : 'success',
+                                isLate ? 'เช็คชื่อเข้าเรียน (มาสาย)' : 'เช็คชื่อสำเร็จ',
+                                `${row.title}${row.first_name} ${row.last_name} ${isLate ? 'มาสาย' : 'เข้าเรียนแล้ว'} เวลา ${formatTime(row.check_in_time)}`
                             );
                         }
                     }
                 });
-                
-                previousPresentIds = currentPresentIds;
+
+                previousCheckedInIds = currentCheckedInIds;
             } else if (firstLoad) {
-                // Initial load, just populate the set
                 json.data.forEach(row => {
-                    if (row.status === 'present') previousPresentIds.add(row.sid);
+                    if (row.status === 'present' || row.status === 'late') {
+                        previousCheckedInIds.add(row.sid);
+                    }
                 });
                 firstLoad = false;
+            }
+
+            if (scheduleBadge && json.schedule) {
+                const s = json.schedule;
+                const phaseText = s.is_after_reset
+                    ? 'ปิดรอบวันนี้และเตรียมข้อมูลพรุ่งนี้แล้ว'
+                    : (s.is_late_period ? 'ช่วงเวลาบันทึกมาสาย' : 'ช่วงเวลาเข้าเรียนปกติ');
+                scheduleBadge.textContent = `สายหลัง ${s.late_time} น. • ตัดขาด ${s.absent_time} น. • รีเซ็ตพรุ่งนี้ ${s.reset_time} น. (${phaseText})`;
             }
 
             currentData = json.data;
