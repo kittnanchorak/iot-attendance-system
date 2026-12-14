@@ -116,8 +116,9 @@ try {
     $isLate      = ($finalStatus === 'late');
 
     if ($alreadyCheckedIn) {
-        $statusText = $isLate ? 'มาสาย' : 'เข้าเรียน';
-        $message = "{$fullName} เช็คชื่อ{$statusText}แล้ว เวลา {$displayTime} น.";
+        http_response_code(409);
+        $statusText = $isLate ? ' (มาสาย)' : '';
+        $message = "{$fullName} เคยเช็คอิน{$statusText}ไปแล้ว เวลา {$displayTime} น.";
     } else {
         $message = $isLate
             ? "{$fullName} มาสาย เวลา {$displayTime} น."
@@ -125,7 +126,7 @@ try {
     }
 
     echo json_encode([
-        'success'            => true,
+        'success'            => !$alreadyCheckedIn,
         'status'             => $finalStatus,
         'is_late'            => $isLate,
         'already_checked_in' => $alreadyCheckedIn,
