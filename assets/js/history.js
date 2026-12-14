@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dateFrom = document.getElementById('dateFrom');
     const dateTo = document.getElementById('dateTo');
     const roomFilter = document.getElementById('roomFilter');
+    const statusFilter = document.getElementById('statusFilter');
     const btnSearch = document.getElementById('btnSearch');
     const tbody = document.getElementById('historyTableBody');
     
@@ -24,8 +25,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const from = encodeURIComponent(dateFrom.value);
             const to = encodeURIComponent(dateTo.value);
             const room = encodeURIComponent(roomFilter.value);
+            const status = statusFilter ? encodeURIComponent(statusFilter.value) : '';
             
-            const res = await fetch(`../api/get_history.php?date_from=${from}&date_to=${to}&room=${room}&page=${page}`);
+            const res = await fetch(`../api/get_history.php?date_from=${from}&date_to=${to}&room=${room}&status=${status}&page=${page}`);
             const json = await res.json();
 
             if (!json.success) return;
@@ -80,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Events
     btnSearch.addEventListener('click', () => fetchHistory(1));
+    if (statusFilter) statusFilter.addEventListener('change', () => fetchHistory(1));
     btnPrev.addEventListener('click', () => { if (currentPage > 1) fetchHistory(currentPage - 1); });
     btnNext.addEventListener('click', () => { if (currentPage < totalPages) fetchHistory(currentPage + 1); });
 
