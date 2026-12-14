@@ -48,7 +48,7 @@ CREATE TABLE attendance (
     student_id BIGINT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
     attendance_date DATE NOT NULL,
     check_in_time TIME DEFAULT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('present', 'absent', 'pending')),
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('present', 'absent', 'late', 'pending')),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     CONSTRAINT unique_attendance UNIQUE (student_id, attendance_date)
@@ -133,8 +133,9 @@ INSERT INTO users (username, password, full_name, role) VALUES
 
 -- Settings เดิม
 INSERT INTO settings (setting_key, setting_value) VALUES
-('absent_time', '08:30'),
-('reset_time', '16:00'),
+('late_time', '09:00'),
+('absent_time', '15:00'),
+('reset_time', '15:00'),
 ('class_name', 'เครือข่ายคอมพิวเตอร์และความปลอดภัย (31908)');
 
 -- API Key สำหรับ Arduino / ESP32
