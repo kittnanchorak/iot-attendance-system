@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const formatStatusToText = (status) => {
         if (status === 'present') return 'เข้าเรียน';
+        if (status === 'late') return 'มาสาย';
         if (status === 'absent') return 'ขาดเรียน';
         return 'ยังไม่เข้าเรียน';
     };
