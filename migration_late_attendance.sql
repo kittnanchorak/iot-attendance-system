@@ -1,0 +1,27 @@
+-- =====================================================
+-- Migration: Late Status (09:00) + Daily Cutoff & Reset (15:00)
+-- Note: includes/attendance_lifecycle.php also applies this safely on first run.
+-- =====================================================
+
+-- -----------------------------------------------------
+-- 1) PostgreSQL / Supabase
+-- -----------------------------------------------------
+-- ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_status_check;
+-- ALTER TABLE attendance ADD CONSTRAINT attendance_status_check
+--     CHECK (status IN ('present', 'absent', 'late', 'pending'));
+-- INSERT INTO settings (setting_key, setting_value) VALUES
+--     ('late_time', '09:00'),
+--     ('absent_time', '15:00'),
+--     ('reset_time', '15:00')
+-- ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value;
+
+-- -----------------------------------------------------
+-- 2) MySQL
+-- -----------------------------------------------------
+-- ALTER TABLE `attendance`
+--     MODIFY COLUMN `status` ENUM('present', 'absent', 'late', 'pending') NOT NULL DEFAULT 'pending';
+-- INSERT INTO `settings` (`setting_key`, `setting_value`) VALUES
+--     ('late_time', '09:00'),
+--     ('absent_time', '15:00'),
+--     ('reset_time', '15:00')
+-- ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`);
