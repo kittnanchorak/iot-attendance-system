@@ -124,10 +124,11 @@
                 if (data.success) {
                     responseArea.className = "success";
                     responseArea.innerHTML = `
-                        <strong>✅ สำเร็จ!</strong><br>
+                        <strong>${data.is_late ? '⏰ เช็คชื่อสำเร็จ (มาสาย)' : '✅ สำเร็จ!'}</strong><br>
                         ชื่อ: ${data.student_name}<br>
                         ห้อง: ${data.room}<br>
-                        เวลาเข้าเรียน: ${data.time}
+                        เวลาเข้าเรียน: ${data.time}<br>
+                        สถานะ: ${data.is_late ? 'มาสาย' : 'เข้าเรียนปกติ'}
                     `;
                     codeInput.value = ''; // เคลียร์ช่องให้คนต่อไป
                 } else {
