@@ -15,11 +15,11 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js"></script>
 
     <!-- App JS -->
-    <script src="<?= $base ?>/assets/js/app.js"></script>
+    <script src="<?= $base ?>/assets/js/app.js?v=<?= @filemtime(__DIR__ . '/../assets/js/app.js') ?: '2' ?>"></script>
 
     <?php if (isset($pageScripts)): ?>
         <?php foreach ($pageScripts as $script): ?>
-            <script src="<?= $base ?>/assets/js/<?= $script ?>"></script>
+            <script src="<?= $base ?>/assets/js/<?= $script ?>?v=<?= @filemtime(__DIR__ . '/../assets/js/' . $script) ?: '2' ?>"></script>
         <?php endforeach; ?>
     <?php endif; ?>
 
