@@ -30,6 +30,8 @@ const showToast = (type, title, message, duration = 5000) => {
     let icon = '';
     if (type === 'success') {
         icon = '<i data-lucide="check-circle" class="toast-icon success"></i>';
+    } else if (type === 'warning') {
+        icon = '<i data-lucide="clock-alert" class="toast-icon" style="color: #fb923c"></i>';
     } else if (type === 'error') {
         icon = '<i data-lucide="x-circle" class="toast-icon" style="color: var(--danger)"></i>';
     } else {
@@ -81,6 +83,8 @@ const getStatusBadge = (status) => {
     switch(status) {
         case 'present':
             return '<span class="badge-status badge-present"><span class="badge-dot"></span>เข้าเรียน</span>';
+        case 'late':
+            return '<span class="badge-status badge-late"><span class="badge-dot"></span>มาสาย</span>';
         case 'absent':
             return '<span class="badge-status badge-absent"><span class="badge-dot"></span>ขาดเรียน</span>';
         case 'pending':
