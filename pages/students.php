@@ -60,10 +60,10 @@ $students = $stmt->fetchAll();
                             </td>
                             <td style="text-align: center;">
                                 <button class="btn-icon" title="แก้ไข"
-                                    onclick="openEditModal(<?= $s['id'] ?>, '<?= htmlspecialchars($s['student_id_full']) ?>', '<?= htmlspecialchars($s['student_code']) ?>', '<?= htmlspecialchars($s['title']) ?>', '<?= htmlspecialchars($s['first_name']) ?>', '<?= htmlspecialchars($s['last_name']) ?>', '<?= htmlspecialchars($s['room']) ?>', <?= $s['is_active'] ?>)">
+                                    onclick='openEditModal(<?= (int)$s["id"] ?>, <?= json_encode($s["student_id_full"]) ?>, <?= json_encode($s["student_code"]) ?>, <?= json_encode($s["title"]) ?>, <?= json_encode($s["first_name"]) ?>, <?= json_encode($s["last_name"]) ?>, <?= json_encode($s["room"]) ?>, <?= (int)$s["is_active"] ?>)'>
                                     <i data-lucide="edit" class="icon"></i>
                                 </button>
-                                <button class="btn-icon" title="ลบ" onclick="confirmDelete(<?= $s['id'] ?>, '<?= htmlspecialchars($s['first_name'] . ' ' . $s['last_name']) ?>')">
+                                <button class="btn-icon" title="ลบ" onclick='confirmDelete(<?= (int)$s["id"] ?>, <?= json_encode($s["first_name"] . " " . $s["last_name"]) ?>)'>
                                     <i data-lucide="trash-2" class="icon" style="color: var(--danger);"></i>
                                 </button>
                             </td>
@@ -275,7 +275,16 @@ function openEditModal(id, id_full, code, title, first, last, room, is_active) {
     document.getElementById('edit_title').value = title;
     document.getElementById('edit_first_name').value = first;
     document.getElementById('edit_last_name').value = last;
-    document.getElementById('edit_room').value = room;
+
+    const roomSelect = document.getElementById('edit_room');
+    if (room && !Array.from(roomSelect.options).some(opt => opt.value === room)) {
+        const opt = document.createElement('option');
+        opt.value = room;
+        opt.textContent = room;
+        roomSelect.appendChild(opt);
+    }
+    roomSelect.value = room;
+
     document.getElementById('edit_is_active').value = is_active;
     document.getElementById('editError').style.display = 'none';
     document.getElementById('editModal').style.display = 'flex';
@@ -293,7 +302,23 @@ function closeModal(id) {
     document.getElementById(id).style.display = 'none';
 }
 
+async function callStudentsApi(payload) {
+    const res = await fetch('../api/students.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (HTTP ' + res.status + ')');
+    }
+}
+
 async function submitAdd() {
+    const errEl = document.getElementById('addError');
+    errEl.style.display = 'none';
     const payload = {
         action: 'add',
         title: document.getElementById('add_title').value,
@@ -303,17 +328,19 @@ async function submitAdd() {
         student_id_full: document.getElementById('add_id_full').value.trim(),
         student_code: document.getElementById('add_code').value.trim(),
     };
-    const res = await fetch('/projectiot/api/students.php', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.success) { closeModal('addModal'); location.reload(); }
-    else { const el = document.getElementById('addError'); el.textContent = data.message; el.style.display = 'block'; }
+    try {
+        const data = await callStudentsApi(payload);
+        if (data.success) { closeModal('addModal'); location.reload(); }
+        else { errEl.textContent = data.message || 'ไม่สามารถเพิ่มนักศึกษาได้'; errEl.style.display = 'block'; }
+    } catch (err) {
+        errEl.textContent = err.message || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        errEl.style.display = 'block';
+    }
 }
 
 async function submitEdit() {
+    const errEl = document.getElementById('editError');
+    errEl.style.display = 'none';
     const payload = {
         action: 'edit',
         id: parseInt(document.getElementById('edit_id').value),
@@ -325,26 +352,30 @@ async function submitEdit() {
         student_code: document.getElementById('edit_code').value.trim(),
         is_active: parseInt(document.getElementById('edit_is_active').value),
     };
-    const res = await fetch('/projectiot/api/students.php', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.success) { closeModal('editModal'); location.reload(); }
-    else { const el = document.getElementById('editError'); el.textContent = data.message; el.style.display = 'block'; }
+    try {
+        const data = await callStudentsApi(payload);
+        if (data.success) { closeModal('editModal'); location.reload(); }
+        else { errEl.textContent = data.message || 'ไม่สามารถแก้ไขข้อมูลได้'; errEl.style.display = 'block'; }
+    } catch (err) {
+        errEl.textContent = err.message || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        errEl.style.display = 'block';
+    }
 }
 
 async function submitDelete() {
     const id = parseInt(document.getElementById('deleteTargetId').value);
-    const res = await fetch('/projectiot/api/students.php', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({action: 'delete', id: id})
-    });
-    const data = await res.json();
-    if (data.success) { closeModal('deleteModal'); document.getElementById('row-' + id)?.remove(); }
-    else { alert('เกิดข้อผิดพลาด: ' + data.message); }
+    try {
+        const data = await callStudentsApi({action: 'delete', id: id});
+        if (data.success) {
+            closeModal('deleteModal');
+            document.getElementById('row-' + id)?.remove();
+            if (typeof showToast === 'function') showToast('success', 'ลบสำเร็จ', data.message || 'ลบนักศึกษาเรียบร้อยแล้ว');
+        } else {
+            alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถลบได้'));
+        }
+    } catch (err) {
+        alert('เกิดข้อผิดพลาด: ' + (err.message || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'));
+    }
 }
 
 // ปิด modal เมื่อคลิกพื้นหลัง
